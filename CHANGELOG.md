@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.8
+
+- Commenting with `gcc`/`gc` works in AL buffers. Neovim has no `al`
+  filetype plugin, so `commentstring` was empty and `gcc` failed with
+  "Option 'commentstring' is empty". It is now `// %s`, and `comments`
+  knows `//` and `/* */`.
+
 ## 0.1.7
 
 - Colors for the AL server's own semantic token types. Neovim colors only the
