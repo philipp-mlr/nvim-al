@@ -16,6 +16,7 @@ T["names and completion"] = function()
     "build",
     "compile",
     "debug",
+    "extension",
     "info",
     "log",
     "publish",
@@ -29,6 +30,7 @@ T["names and completion"] = function()
   eq(c.complete("co", "AL co", 5), { "compile" })
   eq(c.complete("", "AL symbols ", 11), { "global" })
   eq(c.complete("", "AL test ", 8), { "file", "last" })
+  eq(c.complete("", "AL extension ", 13), { "install", "update" })
 end
 
 T["unknown subcommand lists valid ones"] = function()
@@ -42,7 +44,7 @@ T["unknown subcommand lists valid ones"] = function()
   eq(#notes, 1)
   eq(
     notes[1][1],
-    "nvim-al: unknown subcommand 'foo'; valid: build, compile, debug, info, log, publish, restart, restore, symbols, target, test"
+    "nvim-al: unknown subcommand 'foo'; valid: build, compile, debug, extension, info, log, publish, restart, restore, symbols, target, test"
   )
   eq(notes[1][2], vim.log.levels.ERROR)
 end

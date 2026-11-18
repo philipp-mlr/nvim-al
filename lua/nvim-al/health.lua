@@ -15,9 +15,14 @@ function M.check()
 
   local ext, err = tc.find_extension(cfg)
   if ext then
-    h.ok(("AL extension %s at %s"):format(ext.version, ext.path))
+    h.ok(("AL extension %s at %s (%s)"):format(ext.version, ext.path, ext.source))
   else
     h.error(err or "AL extension not found")
+    -- an explicit path wins over an install, so installing would not help
+    local explicit = cfg.extension_path or vim.env.NVIM_AL_EXTENSION
+    if not explicit or explicit == "" then
+      h.info("install it with :AL extension install")
+    end
   end
   for _, s in ipairs(tc.skipped()) do
     h.info(("skipped %s: %s"):format(s.path, s.reason))
@@ -34,6 +39,12 @@ function M.check()
     end
   else
     h.error(derr)
+  end
+
+  if vim.fn.executable("unzip") == 1 then
+    h.ok("unzip found")
+  else
+    h.info("unzip not found (needed only for :AL extension install)")
   end
 
   if pcall(require, "dap") then

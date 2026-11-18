@@ -34,11 +34,15 @@ end
 local function with_home(home, fn)
   local orig = vim.env.HOME
   local orig_ext = vim.env.NVIM_AL_EXTENSION
+  local orig_data = vim.env.XDG_DATA_HOME
   vim.env.HOME = home
   vim.env.NVIM_AL_EXTENSION = nil
+  -- never pick up a real :AL extension install
+  vim.env.XDG_DATA_HOME = home .. "/data"
   local ok, err = pcall(fn)
   vim.env.HOME = orig
   vim.env.NVIM_AL_EXTENSION = orig_ext
+  vim.env.XDG_DATA_HOME = orig_data
   if not ok then
     error(err, 0)
   end
@@ -100,6 +104,61 @@ T["NVIM_AL_EXTENSION is used before the scan"] = function()
   with_home(home, function()
     vim.env.NVIM_AL_EXTENSION = dir
     eq(require("nvim-al.toolchain").find_extension({}).path, dir)
+  end)
+end
+
+local function install_dir(home)
+  return home .. "/data/nvim/nvim-al/extensions"
+end
+
+T["nvim-al's folder is searched; newest wins across folders"] = function()
+  local home = fake_home()
+  fake_ext(home .. "/.vscode/extensions", "30.0.1")
+  fake_ext(install_dir(home), "30.1.0")
+  with_home(home, function()
+    local tc = require("nvim-al.toolchain")
+    eq(tc.install_dir(), install_dir(home))
+    local found = tc.find_extension({})
+    eq(found.version, "30.1.0")
+    eq(found.source, "nvim-al")
+  end)
+  home = fake_home()
+  fake_ext(home .. "/.vscode/extensions", "30.1.0")
+  fake_ext(install_dir(home), "30.0.1")
+  with_home(home, function()
+    local found = require("nvim-al.toolchain").find_extension({})
+    eq(found.version, "30.1.0")
+    eq(found.source, "vscode")
+  end)
+end
+
+T["extension_path beats nvim-al's folder"] = function()
+  local home = fake_home()
+  fake_ext(install_dir(home), "31.0.0")
+  local dir = fake_ext(vim.fn.tempname(), "30.0.1")
+  with_home(home, function()
+    local found = require("nvim-al.toolchain").find_extension({ extension_path = dir })
+    eq(found.version, "30.0.1")
+    eq(found.source, "extension_path")
+  end)
+end
+
+T["$NVIM_AL_EXTENSION reports source env"] = function()
+  local dir = fake_ext(vim.fn.tempname(), "30.0.1")
+  with_home(fake_home(), function()
+    vim.env.NVIM_AL_EXTENSION = dir
+    eq(require("nvim-al.toolchain").find_extension({}).source, "env")
+  end)
+end
+
+T["temp folders are ignored"] = function()
+  local home = fake_home()
+  local dir = fake_ext(install_dir(home), "30.2.0")
+  vim.fn.rename(dir, install_dir(home) .. "/.tmp-30.2.0-1")
+  with_home(home, function()
+    local found, err = require("nvim-al.toolchain").find_extension({})
+    eq(found, nil)
+    eq(err:find(">= 30.0", 1, true) ~= nil, true)
   end)
 end
 

@@ -65,7 +65,7 @@ vim.api.nvim_create_user_command("AL", function(opts)
 end, {
   nargs = "*",
   bang = true,
-  desc = "nvim-al: info, build, compile[!], publish, symbols [global], test [id [method]], debug, target, restart",
+  desc = "nvim-al: info, build, compile[!], publish, symbols [global], test [id [method]], debug, target, restart, extension [install [version]|update]",
   complete = function(...)
     return require("nvim-al.commands").complete(...)
   end,

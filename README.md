@@ -68,15 +68,18 @@ Also included:
 - .NET 10 with ASP.NET Core: `dotnet --list-runtimes` must list
   `Microsoft.NETCore.App 10.x` and `Microsoft.AspNetCore.App 10.x`
 - The [AL Language extension](https://marketplace.visualstudio.com/items?itemName=ms-dynamics-smb.al),
-  version 30.0 or newer, either installed in VS Code or unzipped from a `.vsix`
+  version 30.0 or newer: installed in VS Code, unzipped from a `.vsix`, or
+  installed with `:AL extension install`
 - `curl`, for the target checks before publishing, tests and debugging
+- Optional: `unzip`, for `:AL extension install`
 - Optional: [nvim-dap](https://github.com/mfussenegger/nvim-dap) for debugging
 - Optional: an AL treesitter grammar such as
   [tree-sitter-al](https://github.com/SShadowS/tree-sitter-al) for colors
   before the server is ready
 
 nvim-al does not bundle or redistribute Microsoft binaries. It uses the
-extension you already have.
+extension you already have, or downloads it from the Marketplace when you ask
+it to (see [Linux and WSL without VS Code](#linux-and-wsl-without-vs-code)).
 
 ## Install
 
@@ -97,7 +100,8 @@ the language server starts with the first AL file you open.
 
 `setup()` is optional. Without it, nvim-al looks for the newest
 `ms-dynamics-smb.al-*` in `~/.vscode/extensions` (and the `-server`,
-`-insiders` and Cursor folders) and uses `dotnet` from your `PATH`:
+`-insiders` and Cursor folders, and its own folder that `:AL extension install`
+fills) and uses `dotnet` from your `PATH`:
 
 ```lua
 require("nvim-al").setup({
@@ -133,6 +137,52 @@ The extension directory in the Nix store is read-only. If your workspace uses
 
 </details>
 
+## Linux and WSL without VS Code
+
+The AL extension has one build for every platform: its language server is a
+.NET program, so the same download runs on Linux. What you need on Ubuntu
+(also under WSL):
+
+| Dependency | Ubuntu 24.04 / 26.04 | Ubuntu 22.04 |
+|---|---|---|
+| .NET 10 with ASP.NET Core | `aspnetcore-runtime-10.0` | the same, after `sudo add-apt-repository ppa:dotnet/backports` |
+| `curl`, `unzip` | `curl unzip` | `curl unzip` |
+| Neovim 0.11+ | 26.04: `neovim`; 24.04 ships 0.9, too old | ships 0.6, too old |
+
+```sh
+sudo apt install aspnetcore-runtime-10.0 curl unzip
+dotnet --list-runtimes   # must list Microsoft.NETCore.App 10.x and Microsoft.AspNetCore.App 10.x
+```
+
+Where apt's Neovim is too old, take a release from
+[neovim/neovim](https://github.com/neovim/neovim/releases) (the AppImage or
+the `nvim-linux-x86_64.tar.gz` tarball) or another source you trust.
+`:checkhealth nvim-al` tells you what is still missing.
+
+Then in Neovim:
+
+| Command | What it does |
+|---|---|
+| `:AL extension install` | Download the newest AL extension (30.0 or newer) |
+| `:AL extension install <version>` | Download that exact version |
+| `:AL extension update` | Install the newest version if it is newer than yours |
+| `:AL extension` | Show the extension in use and the versions nvim-al installed |
+
+The extension goes to `stdpath("data")/nvim-al/extensions`
+(`~/.local/share/nvim/nvim-al/extensions`), where nvim-al finds it without
+`setup()`. Older versions are removed after an install, except one a running
+server still uses. Nothing is downloaded on its own: there is no automatic
+install or update check.
+
+The download comes straight from the Visual Studio Marketplace. The extension
+is Microsoft software under
+[Microsoft's licence terms](https://go.microsoft.com/fwlink/?linkid=852321),
+which nvim-al shows and asks you to confirm before every download. All 30.x
+releases are currently marked pre-release on the Marketplace; nvim-al installs
+them anyway and says so.
+
+An `extension_path` or `$NVIM_AL_EXTENSION` still wins over an installed copy.
+
 ## How it finds your project
 
 From the current file, nvim-al walks up to the git root. The nearest
@@ -164,6 +214,7 @@ each with its own server.
 | `:AL log [op]` | Output of the last build, compile, publish, symbols, test or debug run |
 | `:AL target` | Choose the launch configuration again |
 | `:AL restart` | Restart the language server |
+| `:AL extension [install [version] \| update]` | Show, install or update the AL extension ([details](#linux-and-wsl-without-vs-code)) |
 
 nvim-al maps `gd` only if you have not mapped it yourself, and sets
 `'tagfunc'` so `<C-]>` jumps to definitions. Everything else goes through

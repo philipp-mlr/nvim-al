@@ -6,10 +6,12 @@ local M = {}
 
 local HOST = "Microsoft.Dynamics.Nav.EditorServices.Host.dll"
 local MIN_MAJOR = 30
+M.MIN_MAJOR = MIN_MAJOR
 
 ---@class nvim_al.Extension
 ---@field path string extension root (the folder containing package.json and bin/)
 ---@field version string
+---@field source? "extension_path"|"env"|"vscode"|"nvim-al" where discovery found it
 
 ---@type {path:string, reason:string}[]
 local skipped = {}
@@ -26,6 +28,9 @@ local function parse_version(v)
   return parts
 end
 
+---@param a string
+---@param b string
+---@return boolean true when version a is newer than b
 local function newer(a, b)
   local pa, pb = parse_version(a), parse_version(b)
   for i = 1, math.max(#pa, #pb) do
@@ -57,6 +62,15 @@ local function inspect(dir)
   return { path = dir, version = pkg.version }, nil
 end
 
+M.newer = newer
+M.inspect = inspect
+
+--- Where :AL extension install puts extensions.
+---@return string
+function M.install_dir()
+  return vim.fs.normalize(vim.fn.stdpath("data") .. "/nvim-al/extensions")
+end
+
 local function search_dirs()
   local home = vim.env.HOME or vim.fn.expand("~")
   local dirs = {
@@ -68,11 +82,13 @@ local function search_dirs()
   if vim.fn.has("win32") == 1 and vim.env.USERPROFILE then
     table.insert(dirs, vim.env.USERPROFILE .. "/.vscode/extensions")
   end
+  table.insert(dirs, M.install_dir())
   return dirs
 end
 
 --- Locate the AL extension: cfg.extension_path, $NVIM_AL_EXTENSION, then the
---- newest usable ms-dynamics-smb.al-* in the VS Code extension directories.
+--- newest usable ms-dynamics-smb.al-* in the VS Code extension directories and
+--- nvim-al's own install folder.
 ---@param cfg table
 ---@return nvim_al.Extension|nil
 ---@return string|nil err
@@ -84,13 +100,16 @@ function M.find_extension(cfg)
     if not ext then
       return nil, ("AL extension at %s is not usable: %s"):format(explicit, reason)
     end
+    ext.source = cfg.extension_path and "extension_path" or "env"
     return ext, nil
   end
   local best
+  local own = M.install_dir()
   for _, d in ipairs(search_dirs()) do
     for _, cand in ipairs(vim.fn.glob(d .. "/ms-dynamics-smb.al-*", false, true)) do
       local ext, reason = inspect(cand)
       if ext then
+        ext.source = d == own and "nvim-al" or "vscode"
         if not best or newer(ext.version, best.version) then
           best = ext
         end

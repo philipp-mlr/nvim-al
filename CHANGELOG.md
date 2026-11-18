@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- `:AL extension install [version]` downloads the AL extension from the
+  Visual Studio Marketplace into `stdpath("data")/nvim-al/extensions`, for
+  machines without VS Code (Linux, WSL). `:AL extension update` installs a
+  newer version, `:AL extension` shows what is in use. Every download shows
+  Microsoft's licence terms and asks first; nothing is fetched on its own.
+  Discovery also looks in that folder; `extension_path` still wins.
+
 ## 0.1.8
 
 - Commenting with `gcc`/`gc` works in AL buffers. Neovim has no `al`

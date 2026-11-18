@@ -7,6 +7,17 @@ local function cur()
   return vim.api.nvim_get_current_buf()
 end
 
+--- Show lines in a read-only scratch split.
+---@param lines string[]
+local function show(lines)
+  local buf = vim.api.nvim_create_buf(false, true)
+  vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
+  vim.bo[buf].modifiable = false
+  vim.bo[buf].bufhidden = "wipe"
+  vim.cmd("botright split")
+  vim.api.nvim_win_set_buf(0, buf)
+end
+
 local function info()
   local nvim_al = require("nvim-al")
   local cfg = nvim_al.config()
@@ -68,12 +79,22 @@ local function info()
       end
     end
   end
-  local buf = vim.api.nvim_create_buf(false, true)
-  vim.api.nvim_buf_set_lines(buf, 0, -1, false, out)
-  vim.bo[buf].modifiable = false
-  vim.bo[buf].bufhidden = "wipe"
-  vim.cmd("botright split")
-  vim.api.nvim_win_set_buf(0, buf)
+  show(out)
+end
+
+local function extension(args)
+  local install = require("nvim-al.install")
+  if args[1] == nil then
+    return show(install.status())
+  elseif args[1] == "install" then
+    return install.install(args[2])
+  elseif args[1] == "update" then
+    return install.install(nil, { update = true })
+  end
+  util.notify(
+    ("unknown argument '%s'; valid: install, update"):format(args[1]),
+    vim.log.levels.ERROR
+  )
 end
 
 local subcommands = {
@@ -109,6 +130,10 @@ local subcommands = {
       t.test(cur(), id and { codeunit = id, method = args[2] } or nil)
     end,
     complete = { "file", "last" },
+  },
+  extension = {
+    run = extension,
+    complete = { "install", "update" },
   },
   debug = {
     run = function()

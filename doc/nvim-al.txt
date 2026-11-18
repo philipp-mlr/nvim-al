@@ -35,7 +35,8 @@ nvim-dap, and only for debugging.
 - .NET 10 with ASP.NET Core: `dotnet --list-runtimes` must show both
   Microsoft.NETCore.App 10.x and Microsoft.AspNetCore.App 10.x.
 - The AL Language extension (ms-dynamics-smb.al) version 30.0 or newer:
-  installed in VS Code, or an unzipped .vsix anywhere on disk.
+  installed in VS Code, an unzipped .vsix anywhere on disk, or installed
+  with |:AL-extension| (needs `unzip`).
 - Optional: nvim-dap for debugging.
 
 Check everything with `:checkhealth nvim-al`.
@@ -49,7 +50,9 @@ defaults work when the extension is installed in VS Code.
     require("nvim-al").setup({
       -- AL extension root; default: $NVIM_AL_EXTENSION, then the newest
       -- ms-dynamics-smb.al-* in ~/.vscode/extensions (and -server, -insiders,
-      -- ~/.cursor). May point at an unzipped .vsix or its extension/ folder.
+      -- ~/.cursor) and in stdpath("data")/nvim-al/extensions (filled by
+      -- :AL extension install). May point at an unzipped .vsix or its
+      -- extension/ folder.
       extension_path = nil,
       dotnet = "dotnet",
       -- Directory substituted for ${analyzerFolder} in al.codeAnalyzers.
@@ -144,6 +147,27 @@ workspace file's "launch" section (or the launch hook).
                     (from the adapter output, :AL log debug).
 :AL target          Pick the target again (see below).
 :AL restart         Restart the language server of this workspace.
+
+                                                            *:AL-extension*
+:AL extension       Show the AL extension in use (version, path, where it was
+                    found) and the versions nvim-al installed.
+:AL extension install [version]
+                    Download the newest AL extension (30.0 or newer), or the
+                    given version, from the Visual Studio Marketplace into
+                    stdpath("data")/nvim-al/extensions. Shows Microsoft's
+                    licence terms and asks before downloading. Needs `curl`
+                    and `unzip`. Older versions there are removed afterwards,
+                    except one a running server still uses; running servers
+                    can be restarted on the new version. All 30.x releases
+                    are currently marked pre-release; they are installed
+                    anyway and labelled as such.
+:AL extension update
+                    Like install without a version, but says "up to date"
+                    unless the Marketplace's newest version is newer than
+                    the newest one nvim-al installed. Without a previous
+                    install it points to install.
+                    Nothing is downloaded unless you run one of these.
+                    An extension_path or $NVIM_AL_EXTENSION still wins.
 
 The target is the launch configuration used by publish, symbols, tests and
 debugging. Before anything slow, nvim-al checks that the target answers and

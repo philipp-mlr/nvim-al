@@ -746,6 +746,37 @@ function M.on_project_file_written(path)
   end
 end
 
+--- True when any nvim-al language server runs.
+---@return boolean
+function M.running()
+  return #vim.lsp.get_clients({ name = M.NAME, _uninitialized = true }) > 0
+end
+
+--- Extension roots the running servers were started from (the host DLL is
+--- <root>/bin/<host>), so :AL extension does not delete them underneath.
+---@return table<string, true>
+function M.extension_paths_in_use()
+  local paths = {}
+  for _, client in ipairs(vim.lsp.get_clients({ name = M.NAME, _uninitialized = true })) do
+    local cmd = client.config.cmd
+    if type(cmd) == "table" and type(cmd[2]) == "string" then
+      paths[util.normalize(vim.fs.dirname(vim.fs.dirname(cmd[2])))] = true
+    end
+  end
+  return paths
+end
+
+--- Restart every nvim-al language server (after the extension changed).
+function M.restart_all()
+  local keys = {}
+  for _, client in ipairs(vim.lsp.get_clients({ name = M.NAME, _uninitialized = true })) do
+    keys[client.config._nvim_al_key] = true
+  end
+  for key in pairs(keys) do
+    M.restart(key)
+  end
+end
+
 --- Stop all nvim-al clients (VimLeavePre).
 function M.stop_all()
   for _, client in ipairs(vim.lsp.get_clients({ name = M.NAME, _uninitialized = true })) do
