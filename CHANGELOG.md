@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.9
 
 - `:AL extension install [version]` downloads the AL extension from the
   Visual Studio Marketplace into `stdpath("data")/nvim-al/extensions`, for
