@@ -472,6 +472,29 @@ T["minor: folders added to the saved workspace file are loaded"] = function()
   eq(last.settings.workspacePath, multi .. "/apps/A/test")
 end
 
+T["saved workspace file is reloaded when the first folder has no app.json"] = function()
+  -- issue #1: the repo root is listed first; reloading resolved from folders[1] and gave up
+  local multi = H.fixture("multi")
+  local ws_file = multi .. "/all.code-workspace"
+  vim.g.loaded_nvim_al = nil
+  vim.cmd("runtime plugin/nvim-al.lua")
+  vim.fn.writefile({
+    '{ "folders": [ { "path": "." }, { "path": "apps/A/app", "name": "A" }, { "path": "apps/B/app" } ] }',
+  }, ws_file)
+  open(multi .. "/apps/A/app/src/A_app.Codeunit.al")
+  settle(1)
+  eq(count(read_log(), "al/loadManifest"), 2)
+  vim.cmd("edit " .. ws_file)
+  vim.api.nvim_buf_set_lines(0, 0, -1, false, {
+    '{ "folders": [ { "path": "." }, { "path": "apps/A/app", "name": "A" }, { "path": "apps/B/app" }, { "path": "apps/A/test", "name": "A - Test" } ] }',
+  })
+  vim.cmd("write")
+  wait_for(function()
+    return count(read_log(), "al/loadManifest") >= 3
+  end)
+  eq(count(read_log(), "al/loadManifest"), 3)
+end
+
 T["publishDiagnostics with a bare path (no URI scheme) does not raise"] = function()
   vim.env.FAKE_BARE_URI = "1"
   local errs = {}

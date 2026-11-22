@@ -104,6 +104,29 @@ T["compile: ${workspaceFolder} package cache resolves like the server"] = functi
   eq(flag(env.calls[1].args, "--packagecachepath"), env.multi .. "/apps/.alpackages")
 end
 
+T["compile: paths resolve against the first AL folder, not a leading non-AL folder"] = function()
+  -- issue #1: the repo root is listed first (no app.json)
+  vim.fn.writefile({
+    '{ "folders": [ { "path": ".", "name": "repo root" }, { "path": "apps/A/app" }, { "path": "apps/B/app" } ],',
+    '  "settings": { "al.packageCachePath": ["${workspaceFolder}/../../../.alpackages"],',
+    '                "al.ruleSetPath": "${workspaceFolder}/../../../ws.ruleset.json" } }',
+  }, env.multi .. "/all.code-workspace")
+  vim.cmd("edit " .. env.multi .. "/apps/A/app/src/A_app.Codeunit.al")
+  require("nvim-al.build").compile(0)
+  local args = env.calls[1].args
+  eq(flag(args, "--packagecachepath"), env.multi .. "/apps/.alpackages")
+  eq(flag(args, "--ruleset"), env.multi .. "/apps/ws.ruleset.json")
+end
+
+T["compile: default package cache is the first AL folder's, not a leading non-AL folder's"] = function()
+  vim.fn.writefile({
+    '{ "folders": [ { "path": "." }, { "path": "apps/A/app" }, { "path": "apps/B/app" } ] }',
+  }, env.multi .. "/all.code-workspace")
+  vim.cmd("edit " .. env.multi .. "/apps/A/app/src/A_app.Codeunit.al")
+  require("nvim-al.build").compile(0)
+  eq(flag(env.calls[1].args, "--packagecachepath"), env.multi .. "/apps/A/app/.alpackages")
+end
+
 T["compile: single folder writes a temporary workspace file"] = function()
   local single = H.fixture("single")
   vim.cmd("edit " .. single .. "/src/X.Codeunit.al")

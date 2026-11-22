@@ -309,6 +309,19 @@ function M.folder_for(ws, path)
   return best
 end
 
+--- First folder with an app.json, else the first folder. A workspace file may
+--- list a non-AL folder first (e.g. the repository root).
+---@param ws nvim_al.Workspace
+---@return nvim_al.Folder
+function M.first_al_folder(ws)
+  for _, f in ipairs(ws.folders) do
+    if f.manifest then
+      return f
+    end
+  end
+  return ws.folders[1]
+end
+
 --- Drop cached workspaces affected by a change to `path` (a workspace file,
 --- an app.json, or a .vscode/settings.json).
 ---@param path string

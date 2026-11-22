@@ -721,7 +721,7 @@ function M.on_project_file_written(path)
   for _, client in ipairs(vim.lsp.get_clients({ name = M.NAME, _uninitialized = true })) do
     local st = states[client.id]
     if st then
-      local fresh = workspace.resolve(st.ws.folders[1].path, {
+      local fresh = workspace.resolve(workspace.first_al_folder(st.ws).path, {
         workspace_file = cfg().hooks.workspace_file,
       })
       if fresh and fresh.key == st.ws.key then

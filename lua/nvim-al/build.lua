@@ -291,7 +291,7 @@ end
 ---@return string[] args, string[] differing, string tmpdir
 function M.compile_args(ws, c, file)
   local base = ws.file and vim.fs.dirname(ws.file) or ws.folders[1].path
-  local folder1 = ws.folders[1].path
+  local folder1 = workspace.first_al_folder(ws).path
   local s = workspace_settings(ws, c)
   local tmp = vim.fn.tempname() .. "-al-compile"
   local cache = list(s["al.packageCachePath"])[1] or "./.alpackages"
